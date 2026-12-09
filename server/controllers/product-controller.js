@@ -1,3 +1,4 @@
+const fs = require('fs');
 const productRepository = require('../repositories/product-repository');
 
 function bodyError(body) {
@@ -109,4 +110,20 @@ async function remove(req, res) {
   res.status(204).end();
 }
 
-module.exports = { list, count, getById, create, update, changeStock, remove };
+async function uploadImage(req, res) {
+  if (!req.file) {
+    res.status(400).json({ message: 'Thiếu file ảnh ở field image' });
+    return;
+  }
+  const imageUrl = `/uploads/${req.file.filename}`;
+  const product = await productRepository.update(req.params.id, { imageUrl });
+  if (!product) {
+    // Product bị xoá giữa lúc kiểm tra và lúc lưu ảnh: xoá file vừa ghi để không bỏ rác trong uploads/.
+    fs.rmSync(req.file.path, { force: true });
+    res.status(404).json({ message: 'Không có product này' });
+    return;
+  }
+  res.json(product);
+}
+
+module.exports = { list, count, getById, create, update, changeStock, remove, uploadImage };
